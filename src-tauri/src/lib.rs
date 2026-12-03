@@ -639,6 +639,13 @@ pub fn run() {
     };
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_shell::init())
         .manage(state)
         .setup(|app| {
@@ -678,8 +685,7 @@ pub fn run() {
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {
                 if window.label() == "main" {
-                    let _ = window.hide();
-                    api.prevent_close();
+                    window.app_handle().exit(0);
                 } else if window.label() == "help" {
                     let _ = window.hide();
                     api.prevent_close();
